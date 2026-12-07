@@ -335,11 +335,22 @@
     return outDir;
   }
 
-  // Диагональное (клиновидное) зеркало с шагом 45° (8 состояний)
+    // Таблица отражений для диагонального зеркала (8 состояний поворота rot = 0..7)
+  // Направления: 0:N, 1:NE, 2:E, 3:SE, 4:S, 5:SW, 6:W, 7:NW
+  const DIAG_REFLECT_TABLE = [
+    [2, 3, 0, 1, 6, 7, 4, 5],
+    [3, 4, 1, 2, 7, 0, 5, 6],
+    [4, 5, 2, 3, 0, 1, 6, 7],
+    [5, 6, 3, 4, 1, 2, 7, 0],
+    [6, 7, 4, 5, 2, 3, 0, 1],
+    [7, 0, 5, 6, 3, 4, 1, 2],
+    [0, 1, 6, 7, 4, 5, 2, 3],
+    [1, 2, 7, 0, 5, 6, 3, 4]
+  ];
+
   function reflectDiagMirror(inDir, rot) {
-    const axis = rot % 8;
-    const outDir = (2 * axis - inDir + 16) % 8;
-    return outDir === inDir ? inDir : outDir;
+    const row = DIAG_REFLECT_TABLE[((rot % 8) + 8) % 8];
+    return row ? row[((inDir % 8) + 8) % 8] : inDir;
   }
 
   /* =========================================================================
@@ -527,11 +538,11 @@
   ];
 
   // Исправляем уровень 4 на чистую ортогонально-диагональную геометрию
-  HANDCRAFTED_LEVELS[3] = () => ({
+    HANDCRAFTED_LEVELS[3] = () => ({
     cols: 6, rows: 6, parMoves: 2, tutorial: 'tut2',
     cells: {
-      '0,0': createCell('emitter', { rot: 3, color: COLOR_MASK.R, rotatable: false }), // Стреляет SE (dir 3)
-      '3,3': createCell('diag', { rot: 1 }), // Отражает SE (3) в E (2) при rot=6 или N (0) при rot=5
+      '0,0': createCell('emitter', { rot: 3, color: COLOR_MASK.R, rotatable: false }),
+      '3,3': createCell('diag', { rot: 0 }),
       '3,0': createCell('receiver', { color: COLOR_MASK.R, rotatable: false })
     }
   });
