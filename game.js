@@ -690,13 +690,13 @@
             break;
           }
 
-          case 'splitter': {
-            // Делит луч на два: прямо и под 90° в зависимости от поворота
-            const splitDir = reflectFlatMirror(ray.dir, target.rot);
+                    case 'splitter': {
+            // Первый луч летит прямо по текущему направлению
             queue.push({ x: nx, y: ny, dir: ray.dir, color: ray.color });
-            if (splitDir !== ray.dir) {
-              queue.push({ x: nx, y: ny, dir: splitDir, color: ray.color });
-            }
+            // Второй луч идёт перпендикулярно (на 90°: +2 или -2 на 8-направленной сетке)
+            const perpStep = (target.rot % 2 === 0) ? 2 : 6;
+            const splitDir = (ray.dir + perpStep) % 8;
+            queue.push({ x: nx, y: ny, dir: splitDir, color: ray.color });
             break;
           }
 
