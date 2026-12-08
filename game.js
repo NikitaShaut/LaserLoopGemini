@@ -1057,6 +1057,7 @@
       }
 
             // Если ставили splitter, добавляем приёмник на вторую ветвь
+            // Если ставили splitter, добавляем приёмник на вторую ветвь
       const hasSplitter = Object.values(cells).some(
         cell => cell.type === 'splitter'
       );
@@ -1065,19 +1066,20 @@
         const sim = traceLasers(cells, cols, rows);
 
         for (const seg of sim.segments) {
+          const exitsBoard =
+            seg.x2 < 0 || seg.y2 < 0 ||
+            seg.x2 >= cols || seg.y2 >= rows;
+
+          if (!exitsBoard) continue;
+
           const ex = Math.round(seg.x1);
           const ey = Math.round(seg.y1);
-
-          const isEdge =
-            ex === 0 || ey === 0 ||
-            ex === cols - 1 || ey === rows - 1;
-
           const key = `${ex},${ey}`;
 
           if (
-            isEdge &&
-            !cells[key] &&
-            (seg.x2 !== seg.x1 || seg.y2 !== seg.y1)
+            ex >= 0 && ey >= 0 &&
+            ex < cols && ey < rows &&
+            !cells[key]
           ) {
             cells[key] = createCell('receiver', {
               color: seg.color,
