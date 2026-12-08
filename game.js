@@ -2166,7 +2166,7 @@ if (firstDeviceKey) {
     applyBoardZoom();
   }, { passive: false });
 
-      gameCanvas.addEventListener('touchstart', (e) => {
+      document.getElementById('board-wrapper').addEventListener('touchstart', (e) => {
     e.preventDefault();
 
     if (e.touches.length >= 2) {
@@ -2197,7 +2197,7 @@ if (firstDeviceKey) {
     onPointerDown(e);
   }, { passive: false });
 
-  gameCanvas.addEventListener('touchmove', (e) => {
+  document.getElementById('board-wrapper').addEventListener('touchmove', (e) => {
     if (e.touches.length >= 2) {
       state.singleFingerPanning = false;
       movePinch(e);
