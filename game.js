@@ -1519,6 +1519,16 @@
 
   function onPointerUp(e) {
     if (!state.draggingKey) return;
+        const point = e.changedTouches?.[0] || e;
+
+    if (
+      Number.isFinite(point.clientX) &&
+      Number.isFinite(point.clientY)
+    ) {
+      const rect = gameCanvas.getBoundingClientRect();
+      state.dragPixelX = point.clientX - rect.left;
+      state.dragPixelY = point.clientY - rect.top;
+    }
     const fromKey = state.draggingKey;
     const cell = state.grid[fromKey];
     state.draggingKey = null;
