@@ -1893,7 +1893,9 @@
     if (diff > maxStates / 2) diff -= maxStates;
     cell.visualRot += diff * Math.min(1, dt * 18);
 
-    const stepAngle = cell.type === 'diag' ? Math.PI / 4 : Math.PI / 2;
+    const stepAngle = cell.type === 'diag'
+    ? Math.PI / 4
+    : -Math.PI / 4;
     const angleRad = cell.visualRot * stepAngle;
     const r = cs * 0.36;
 
