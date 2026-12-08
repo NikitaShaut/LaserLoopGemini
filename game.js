@@ -1293,9 +1293,9 @@
         rotatable: false
       }),
 
-      '3,2': createCell('mirror', {
-        rot: 0
-      }),
+        '3,2': createCell('mirror', {
+          rot: 2
+        }),
 
       [`3,${rows - 1}`]: createCell('receiver', {
         color: COLOR_MASK.C,
