@@ -594,6 +594,9 @@ html, body {
   justify-content: center;
   min-height: 0;
   padding: 6px 0;
+  overflow: hidden;
+  position: relative;
+  touch-action: none;
 }
 
 #gameCanvas {
