@@ -1770,11 +1770,33 @@
       }
     }
 
-    // Отрисовка устройств на поле
+        // Отрисовка устройств на поле
     for (const key in state.grid) {
       if (key === state.draggingKey && state.dragMoved) continue;
+
+      const cell = state.grid[key];
       const [gx, gy] = key.split(',').map(Number);
-      drawDevice(state.grid[key], (gx + 0.5) * cs, (gy + 0.5) * cs, cs, dt);
+
+      let drawX = gx;
+      let drawY = gy;
+
+      if (cell.type === 'mover') {
+        const offset = Math.round(
+          Math.sin((state.pulseTime + cell.movePhase) * 1.4) *
+          cell.moveRange
+        );
+
+        if (cell.moveAxis === 'x') drawX += offset;
+        else drawY += offset;
+      }
+
+      drawDevice(
+        cell,
+        (drawX + 0.5) * cs,
+        (drawY + 0.5) * cs,
+        cs,
+        dt
+      );
     }
 
     // Перетаскиваемое устройство поверх всего
@@ -2031,6 +2053,29 @@
         ctx.setLineDash(open ? [4, 4] : []);
         ctx.strokeRect(-r * 0.85, -r * 0.85, r * 1.7, r * 1.7);
         ctx.setLineDash([]);
+        break;
+      }
+            case 'mover': {
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.2)';
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 3;
+
+        ctx.beginPath();
+        ctx.roundRect(-r * 0.8, -r * 0.8, r * 1.6, r * 1.6, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(-r * 0.5, -r * 0.12, r, r * 0.24);
+
+        ctx.strokeStyle = '#fff7ed';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.3, -r * 0.35);
+        ctx.lineTo(r * 0.3, r * 0.35);
+        ctx.moveTo(r * 0.3, -r * 0.35);
+        ctx.lineTo(-r * 0.3, r * 0.35);
+        ctx.stroke();
         break;
       }
     }
