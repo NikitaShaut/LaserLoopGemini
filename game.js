@@ -810,12 +810,29 @@
             break;
           }
 
-          case 'portal': {
+                    case 'portal': {
             // Ищем парный портал с тем же portalId
             for (const pKey in grid) {
-              if (pKey !== nKey && grid[pKey].type === 'portal' && grid[pKey].portalId === target.portalId) {
+              const partner = grid[pKey];
+
+              if (
+                pKey !== nKey &&
+                partner.type === 'portal' &&
+                partner.portalId === target.portalId
+              ) {
                 const [px, py] = pKey.split(',').map(Number);
-                queue.push({ x: px, y: py, dir: ray.dir, color: ray.color });
+
+                // Подсвечиваем выходной портал
+                partner.litMask |= ray.color;
+
+                // Продолжаем луч от выходного портала
+                queue.push({
+                  x: px,
+                  y: py,
+                  dir: ray.dir,
+                  color: ray.color
+                });
+
                 break;
               }
             }
