@@ -901,7 +901,7 @@
     const useFilter = levelNum >= 35;
     const usePortal = levelNum >= 55;
     const useHazard = levelNum >= 45;
-
+    const useMover = levelNum >= 65;
     for (let attempt = 0; attempt < 40; attempt++) {
       const cells = {};
       const occupied = new Set();
@@ -1131,6 +1131,55 @@
               break;
             }
           }
+        }
+      }
+
+      // Добавляем движущуюся заслонку на свободном участке поля
+      if (useMover) {
+        const moverCandidates = [];
+
+        for (let y = 0; y < rows; y++) {
+          for (let x = 0; x < cols; x++) {
+            const key = `${x},${y}`;
+
+            if (occupied.has(key)) continue;
+
+            if (
+              x > 0 &&
+              x < cols - 1 &&
+              !occupied.has(`${x - 1},${y}`) &&
+              !occupied.has(`${x + 1},${y}`)
+            ) {
+              moverCandidates.push({
+                x, y, axis: 'x'
+              });
+            }
+
+            if (
+              y > 0 &&
+              y < rows - 1 &&
+              !occupied.has(`${x},${y - 1}`) &&
+              !occupied.has(`${x},${y + 1}`)
+            ) {
+              moverCandidates.push({
+                x, y, axis: 'y'
+              });
+            }
+          }
+        }
+
+        if (moverCandidates.length > 0) {
+          const spot = rng.pick(moverCandidates);
+          const key = `${spot.x},${spot.y}`;
+
+          cells[key] = createCell('mover', {
+            rotatable: false,
+            moveAxis: spot.axis,
+            moveRange: 1,
+            movePhase: rng.next() * Math.PI * 2
+          });
+
+          occupied.add(key);
         }
       }
 
