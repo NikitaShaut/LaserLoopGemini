@@ -1138,9 +1138,13 @@
       if (!traceLasers(cells, cols, rows).solved) continue;
 
       // 6. Перемешиваем углы поворота устройств, чтобы игрок решал головоломку
-      let scrambledMoves = 0;
+            let scrambledMoves = 0;
+
       for (const k in solutionRotations) {
-        const shift = rng.int(1, 3);
+        const shift = cells[k].type === 'splitter'
+          ? (rng.next() < 0.5 ? 1 : 3)
+          : rng.int(1, 3);
+
         cells[k].rot = (solutionRotations[k] + shift) % 4;
         cells[k].visualRot = cells[k].rot;
         scrambledMoves++;
