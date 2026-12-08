@@ -983,7 +983,15 @@ const useHazard = levelNum >= 45;
 const useMover = levelNum >= 65;
 
 for (let attempt = 0; attempt < 100; attempt++) {
-      const cells = {};
+        const rejectStats = {
+        badPath: 0,
+        noReceiverSpace: 0,
+        unsolvedRoute: 0,
+        obstaclesBreakRoute: 0,
+        cannotScramble: 0,
+        initialOverload: 0
+      };
+        const cells = {};
       const occupied = new Set();
 
       // 1. Выбираем старт излучателя на краю поля
@@ -1081,7 +1089,10 @@ for (let attempt = 0; attempt < 100; attempt++) {
         dir = nextDir;
       }
 
-      if (!validPath) continue;
+      if (!validPath) {
+        rejectStats.badPath++;
+        continue;
+      }
 
       // 3. Ставим приёмник в конце траектории
       const dEnd = DIRS[dir];
@@ -1092,8 +1103,9 @@ for (let attempt = 0; attempt < 100; attempt++) {
         ry = cy + dEnd.dy;
       }
       if (rx < 0 || ry < 0 || rx >= cols || ry >= rows || occupied.has(`${rx},${ry}`)) {
-        continue;
-      }
+          rejectStats.noReceiverSpace++;
+          continue;
+        }
 
       // Опционально добавляем фильтр перед приёмником
       if (useFilter && currentColor === COLOR_MASK.W) {
@@ -1174,7 +1186,10 @@ for (let attempt = 0; attempt < 100; attempt++) {
 
       // 4. Проверяем, что в собранном состоянии уровень 100% решается!
       const verifyCheck = traceLasers(cells, cols, rows);
-      if (!verifyCheck.solved) continue;
+      if (!verifyCheck.solved) {
+        rejectStats.unsolvedRoute++;
+        continue;
+      }
 
             // 5. Добавляем декоративные стены и узлы перегрузки вне пути луча
       const wallCount = rng.int(2, 5);
@@ -1264,7 +1279,10 @@ for (let attempt = 0; attempt < 100; attempt++) {
       }
 
       // Повторная проверка после добавления стен
-      if (!traceLasers(cells, cols, rows).solved) continue;
+      if (!traceLasers(cells, cols, rows).solved) {
+  rejectStats.obstaclesBreakRoute++;
+  continue;
+}
 
       // 6. Перемешиваем углы поворота устройств, чтобы игрок решал головоломку
     
@@ -1305,15 +1323,19 @@ for (let attempt = 0; attempt < 100; attempt++) {
           cells[key].visualRot = originalRot;
         }
 
-        if (!foundUnsolved) continue;
+        if (!foundUnsolved) {
+  rejectStats.cannotScramble++;
+  continue;
+}
       }
 
       // Не допускаем уровень с поражением ещё до первого хода
       const startCheck = traceLasers(cells, cols, rows);
 
       if (startCheck.overloadHit) {
-        continue;
-      }
+  rejectStats.initialOverload++;
+  continue;
+}
       
             
 
@@ -1324,6 +1346,16 @@ for (let attempt = 0; attempt < 100; attempt++) {
         cells
       };
     }
+
+    alert(
+      'ГЕНЕРАТОР НЕ СОБРАЛ УРОВЕНЬ ЗА 100 ПОПЫТОК\n\n' +
+      'Плохой маршрут: ' + rejectStats.badPath + '\n' +
+      'Нет места приёмнику: ' + rejectStats.noReceiverSpace + '\n' +
+      'Маршрут не решается: ' + rejectStats.unsolvedRoute + '\n' +
+      'Препятствия ломают маршрут: ' + rejectStats.obstaclesBreakRoute + '\n' +
+      'Не удалось перемешать: ' + rejectStats.cannotScramble + '\n' +
+      'Перегрузка в начале: ' + rejectStats.initialOverload
+    );
 
         // Резервный уровень: простая, но гарантированно решаемая головоломка
     const fallbackCells = {
