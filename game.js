@@ -1816,7 +1816,9 @@ if (firstDeviceKey) {
 
     hideAllModals();
     switchScreen('game');
+    resetBoardZoom();
     resizeCanvases();
+    applyBoardZoom();
     recalculatePhysics(false);
     updateHUD();
   }
@@ -1957,17 +1959,92 @@ if (firstDeviceKey) {
     }
   }
 
+
+
   /* =========================================================================
      10. ВВОД (МЫШЬ И СЕНСОРНЫЙ ЭКРАН: КЛИК-ПОВОРОТ И ПЕРЕТАСКИВАНИЕ)
      ========================================================================= */
-  function getGridCoordsFromEvent(e) {
+      function getTouchDistance(touches) {
+    const dx = touches[0].clientX - touches[1].clientX;
+    const dy = touches[0].clientY - touches[1].clientY;
+    return Math.hypot(dx, dy);
+  }
+
+  function getTouchCenter(touches) {
+    return {
+      x: (touches[0].clientX + touches[1].clientX) / 2,
+      y: (touches[0].clientY + touches[1].clientY) / 2
+    };
+  }
+
+  function clampBoardPan() {
+    const wrapper = document.getElementById('board-wrapper');
+    if (!wrapper) return;
+
+    const rect = wrapper.getBoundingClientRect();
+    const scaledW = gameCanvas.width * state.boardZoom;
+    const scaledH = gameCanvas.height * state.boardZoom;
+
+    const maxX = Math.max(0, (scaledW - rect.width) / 2);
+    const maxY = Math.max(0, (scaledH - rect.height) / 2);
+
+    state.boardPanX = Math.max(-maxX, Math.min(maxX, state.boardPanX));
+    state.boardPanY = Math.max(-maxY, Math.min(maxY, state.boardPanY));
+  }
+
+  function startPinch(e) {
+    if (state.levelNum < 60 || e.touches.length < 2) return;
+
+    state.draggingKey = null;
+    state.dragMoved = false;
+
+    state.pinchStartDistance = getTouchDistance(e.touches);
+    state.pinchStartZoom = state.boardZoom;
+
+    const center = getTouchCenter(e.touches);
+    state.pinchStartX = center.x;
+    state.pinchStartY = center.y;
+    state.pinchStartPanX = state.boardPanX;
+    state.pinchStartPanY = state.boardPanY;
+  }
+
+  function movePinch(e) {
+    if (
+      state.levelNum < 60 ||
+      e.touches.length < 2 ||
+      !state.pinchStartDistance
+    ) return;
+
+    e.preventDefault();
+
+    const distance = getTouchDistance(e.touches);
+    const center = getTouchCenter(e.touches);
+
+    state.boardZoom = Math.max(
+      1,
+      Math.min(2.5, state.pinchStartZoom * distance / state.pinchStartDistance)
+    );
+
+    state.boardPanX =
+      state.pinchStartPanX + center.x - state.pinchStartX;
+    state.boardPanY =
+      state.pinchStartPanY + center.y - state.pinchStartY;
+
+    clampBoardPan();
+    applyBoardZoom();
+  }
+    
+    function getGridCoordsFromEvent(e) {
     const rect = gameCanvas.getBoundingClientRect();
     const clientX = e.touches ? e.touches[0].clientX : e.clientX;
     const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-    const px = clientX - rect.left;
-    const py = clientY - rect.top;
+    const zoom = state.levelNum >= 60 ? state.boardZoom : 1;
+
+    const px = (clientX - rect.left) / zoom;
+    const py = (clientY - rect.top) / zoom;
     const gx = Math.floor(px / state.cellSize);
     const gy = Math.floor(py / state.cellSize);
+
     return { gx, gy, px, py };
   }
 
@@ -2070,15 +2147,53 @@ if (firstDeviceKey) {
   window.addEventListener('mousemove', onPointerMove);
   window.addEventListener('mouseup', onPointerUp);
 
-  gameCanvas.addEventListener('touchstart', (e) => {
+  gameCanvas.addEventListener('wheel', (e) => {
+    if (state.levelNum < 60) return;
+
     e.preventDefault();
+
+    state.boardZoom = Math.max(
+      1,
+      Math.min(2.5, state.boardZoom * (e.deltaY < 0 ? 1.1 : 0.9))
+    );
+
+    clampBoardPan();
+    applyBoardZoom();
+  }, { passive: false });
+
+    gameCanvas.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+
+    if (e.touches.length >= 2) {
+      startPinch(e);
+      return;
+    }
+
+    state.pinchStartDistance = 0;
     onPointerDown(e);
   }, { passive: false });
-  gameCanvas.addEventListener('touchmove', onPointerMove, { passive: false });
-  window.addEventListener('touchend', onPointerUp);
+
+  gameCanvas.addEventListener('touchmove', (e) => {
+    if (e.touches.length >= 2) {
+      movePinch(e);
+      return;
+    }
+
+    onPointerMove(e);
+  }, { passive: false });
+
+  window.addEventListener('touchend', (e) => {
+    if (e.touches.length < 2) {
+      state.pinchStartDistance = 0;
+    }
+
+    onPointerUp(e);
+  });
+
   window.addEventListener('touchcancel', () => {
     state.draggingKey = null;
     state.dragMoved = false;
+    state.pinchStartDistance = 0;
   });
 
   /* =========================================================================
