@@ -1135,10 +1135,14 @@ function tryBuildRoute(
         nextStraight.push(segmentCells.slice());
       }
 
-      const deviceType =
-        useSplitter && bounce === 1 && rng.next() < 0.45
-          ? 'splitter'
-          : 'mirror';
+      const splitterChance =
+  levelNum >= 80 ? 0.65 :
+  levelNum >= 60 ? 0.55 : 0.45;
+
+const deviceType =
+  useSplitter && bounce === 1 && rng.next() < splitterChance
+    ? 'splitter'
+    : 'mirror';
 
       let nextDir;
       let solvedRot = 0;
