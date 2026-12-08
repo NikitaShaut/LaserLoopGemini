@@ -1032,6 +1032,22 @@
           occupied.add(wKey);
         }
       }
+      
+            // Гарантируем появление узла перегрузки на нужных уровнях
+      if (useHazard && !hazardPlaced) {
+        for (let y = 0; y < rows && !hazardPlaced; y++) {
+          for (let x = 0; x < cols; x++) {
+            const key = `${x},${y}`;
+
+            if (!occupied.has(key)) {
+              cells[key] = createCell('hazard', { rotatable: false });
+              occupied.add(key);
+              hazardPlaced = true;
+              break;
+            }
+          }
+        }
+      }
 
       // Повторная проверка после добавления стен
       if (!traceLasers(cells, cols, rows).solved) continue;
