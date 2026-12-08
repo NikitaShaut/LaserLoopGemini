@@ -2165,7 +2165,7 @@
 
   document.getElementById('btn-reset-save').addEventListener('click', () => {
     if (confirm(t('resetConfirm'))) {
-      saveData = structuredClone(defaultSave);
+      saveData = cloneDefaultSave();
       persistSave();
       applySettingsToUI();
       refreshMenuStats();
