@@ -722,6 +722,7 @@
 
       const queue = [];
       const visitedStates = new Set(); // Защита от бесконечных циклов: "x,y,dir,color,pass"
+      const activatedSplitters = new Set();
 
       for (const key in grid) {
         const cell = grid[key];
@@ -827,14 +828,34 @@
           }
 
                     case 'splitter': {
-            // Первый луч летит прямо по текущему направлению
-            queue.push({ x: nx, y: ny, dir: ray.dir, color: ray.color });
-            // Второй луч идёт перпендикулярно (на 90°: +2 или -2 на 8-направленной сетке)
-            const perpStep = (target.rot % 2 === 0) ? 2 : 6;
-            const splitDir = (ray.dir + perpStep) % 8;
-            queue.push({ x: nx, y: ny, dir: splitDir, color: ray.color });
-            break;
-          }
+  // Каждый разделитель срабатывает только один раз за проход
+  if (activatedSplitters.has(nKey)) {
+    break;
+  }
+
+  activatedSplitters.add(nKey);
+
+  // Первый луч летит прямо
+  queue.push({
+    x: nx,
+    y: ny,
+    dir: ray.dir,
+    color: ray.color
+  });
+
+  // Второй луч идёт перпендикулярно
+  const perpStep = (target.rot % 2 === 0) ? 2 : 6;
+  const splitDir = (ray.dir + perpStep) % 8;
+
+  queue.push({
+    x: nx,
+    y: ny,
+    dir: splitDir,
+    color: ray.color
+  });
+
+  break;
+}
 
           case 'filter': {
             const filtered = ray.color & target.color;
