@@ -1017,6 +1017,9 @@ const straightPaths = [];
 
 // Строим маршрут с возвратом к предыдущему участку,
 // если выбранное направление приводит в тупик.
+
+let routeSearchNodes = 0;
+const ROUTE_SEARCH_LIMIT = 6000;
 function tryBuildRoute(
   bounce,
   x,
@@ -1027,7 +1030,13 @@ function tryBuildRoute(
   routeSolutions,
   routeStraight
 ) {
+    routeSearchNodes++;
+
+  if (routeSearchNodes > ROUTE_SEARCH_LIMIT) {
+    return null;
+  }
   // Все отражатели установлены — проверяем место для приёмника.
+  
   if (bounce >= targetBounces) {
     const d = DIRS[direction];
 
