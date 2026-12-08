@@ -247,20 +247,107 @@
     }
   };
 
+    function cloneDefaultSave() {
+    return JSON.parse(JSON.stringify(defaultSave));
+  }
+
   let saveData = loadSave();
 
   function loadSave() {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
-      if (!raw) return structuredClone(defaultSave);
+
+      if (!raw) return cloneDefaultSave();
+
       const parsed = JSON.parse(raw);
+
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return cloneDefaultSave();
+      }
+
+      const levelStars = {};
+      const bestTimes = {};
+      const achievements = {};
+
+      if (parsed.levelStars && typeof parsed.levelStars === 'object') {
+        for (const [key, value] of Object.entries(parsed.levelStars)) {
+          const level = Number(key);
+          const stars = Number(value);
+
+          if (
+            Number.isSafeInteger(level) &&
+            level > 0 &&
+            Number.isInteger(stars) &&
+            stars >= 0 &&
+            stars <= 3
+          ) {
+            levelStars[level] = stars;
+          }
+        }
+      }
+
+      if (parsed.bestTimes && typeof parsed.bestTimes === 'object') {
+        for (const [key, value] of Object.entries(parsed.bestTimes)) {
+          const level = Number(key);
+          const time = Number(value);
+
+          if (
+            Number.isSafeInteger(level) &&
+            level > 0 &&
+            Number.isFinite(time) &&
+            time >= 0
+          ) {
+            bestTimes[level] = time;
+          }
+        }
+      }
+
+      if (parsed.achievements && typeof parsed.achievements === 'object') {
+        for (const [key, value] of Object.entries(parsed.achievements)) {
+          if (value === true) achievements[key] = true;
+        }
+      }
+
+      const settings =
+        parsed.settings && typeof parsed.settings === 'object'
+          ? parsed.settings
+          : {};
+
+      const unlocked = Number(parsed.unlockedLevel);
+      const endlessBest = Number(parsed.endlessBest);
+
       return {
-        ...structuredClone(defaultSave),
-        ...parsed,
-        settings: { ...defaultSave.settings, ...(parsed.settings || {}) }
+        unlockedLevel:
+          Number.isSafeInteger(unlocked) && unlocked >= 1
+            ? Math.min(unlocked, 1000000)
+            : 1,
+
+        levelStars,
+        bestTimes,
+
+        dailyCompleted:
+          typeof parsed.dailyCompleted === 'string'
+            ? parsed.dailyCompleted
+            : '',
+
+        endlessBest:
+          Number.isFinite(endlessBest) && endlessBest >= 0
+            ? Math.floor(endlessBest)
+            : 0,
+
+        achievements,
+
+        settings: {
+          lang: settings.lang === 'ru' ? 'ru' : 'en',
+          sfx: typeof settings.sfx === 'boolean' ? settings.sfx : true,
+          music: typeof settings.music === 'boolean' ? settings.music : true,
+          theme: settings.theme === 'solar' ? 'solar' : 'cosmic'
+        }
       };
-    } catch {
-      return structuredClone(defaultSave);
+
+    } catch (error) {
+      console.warn('Save data is corrupted. Loading defaults.', error);
+      return cloneDefaultSave();
     }
   }
 
