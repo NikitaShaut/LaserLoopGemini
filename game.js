@@ -1317,27 +1317,58 @@ dir = routeResult.direction;
         continue;
       }
 
-            // 5. Добавляем декоративные стены и узлы перегрузки вне пути луча
-      const wallCount = rng.int(2, 5);
-      let hazardPlaced = false;
+            // 5. Заполняем большие поля препятствиями вне основного маршрута
+const obstacleDensity =
+  levelNum < 80 ? 0.12 :
+  levelNum < 100 ? 0.14 : 0.15;
 
-      for (let w = 0; w < wallCount; w++) {
-        const wx = rng.int(0, cols - 1);
-        const wy = rng.int(0, rows - 1);
-        const wKey = `${wx},${wy}`;
+const baseObstacleCount = Math.floor(
+  cols * rows * obstacleDensity
+);
 
-        if (!occupied.has(wKey)) {
-          const isHaz = useHazard && !hazardPlaced;
+const wallCount = rng.int(
+  Math.max(8, baseObstacleCount - 2),
+  baseObstacleCount + 2
+);
 
-          cells[wKey] = createCell(
-            isHaz ? 'hazard' : 'wall',
-            { rotatable: false }
-          );
+let hazardPlaced = false;
+const freeCells = [];
 
-          if (isHaz) hazardPlaced = true;
-          occupied.add(wKey);
-        }
-      }
+for (let y = 0; y < rows; y++) {
+  for (let x = 0; x < cols; x++) {
+    const key = `${x},${y}`;
+
+    if (!occupied.has(key)) {
+      freeCells.push(key);
+    }
+  }
+}
+
+// Перемешиваем свободные клетки без повторений
+for (let i = freeCells.length - 1; i > 0; i--) {
+  const j = rng.int(0, i);
+  [freeCells[i], freeCells[j]] = [
+    freeCells[j],
+    freeCells[i]
+  ];
+}
+
+for (
+  let w = 0;
+  w < Math.min(wallCount, freeCells.length);
+  w++
+) {
+  const key = freeCells[w];
+  const isHaz = useHazard && !hazardPlaced;
+
+  cells[key] = createCell(
+    isHaz ? 'hazard' : 'wall',
+    { rotatable: false }
+  );
+
+  if (isHaz) hazardPlaced = true;
+  occupied.add(key);
+}
       
             // Гарантируем появление узла перегрузки на нужных уровнях
       if (useHazard && !hazardPlaced) {
