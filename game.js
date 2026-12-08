@@ -1036,13 +1036,30 @@
         scrambledMoves++;
       }
 
-      // Убеждаемся, что уровень не решён сразу после перемешивания
+            // Убеждаемся, что уровень не решён сразу после перемешивания
       if (traceLasers(cells, cols, rows).solved) {
-        const firstKey = Object.keys(solutionRotations)[0];
-        if (firstKey) {
-          cells[firstKey].rot = (cells[firstKey].rot + 1) % 4;
-          cells[firstKey].visualRot = cells[firstKey].rot;
+        let foundUnsolved = false;
+
+        for (const key of Object.keys(solutionRotations)) {
+          const originalRot = cells[key].rot;
+
+          for (let shift = 1; shift <= 3; shift++) {
+            cells[key].rot = (originalRot + shift) % 4;
+            cells[key].visualRot = cells[key].rot;
+
+            if (!traceLasers(cells, cols, rows).solved) {
+              foundUnsolved = true;
+              break;
+            }
+          }
+
+          if (foundUnsolved) break;
+
+          cells[key].rot = originalRot;
+          cells[key].visualRot = originalRot;
         }
+
+        if (!foundUnsolved) continue;
       }
 
       return {
