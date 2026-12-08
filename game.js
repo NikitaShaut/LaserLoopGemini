@@ -1009,91 +1009,207 @@ for (let attempt = 0; attempt < 100; attempt++) {
       cells[`${sx},${sy}`] = createCell('emitter', { rot: dir, color: currentColor, rotatable: false });
       occupied.add(`${sx},${sy}`);
 
-      let cx = sx;
-      let cy = sy;
-      let validPath = true;
-            const solutionRotations = {}; // Запоминаем правильные углы
-      const straightPaths = []; // Запоминаем прямые участки пути луча
+     
+let cx = sx;
+let cy = sy;
+const solutionRotations = {};
+const straightPaths = [];
 
-      // 2. Прокладываем гарантированный путь луча с отражениями
-      for (let b = 0; b < targetBounces; b++) {
-        const d = DIRS[dir];
-        const steps = rng.int(2, Math.max(2, Math.min(cols, rows) - 2));
-        let moved = 0;
-        let blocked = false;
+// Строим маршрут с возвратом к предыдущему участку,
+// если выбранное направление приводит в тупик.
+function tryBuildRoute(
+  bounce,
+  x,
+  y,
+  direction,
+  routeCells,
+  routeOccupied,
+  routeSolutions,
+  routeStraight
+) {
+  // Все отражатели установлены — проверяем место для приёмника.
+  if (bounce >= targetBounces) {
+    const d = DIRS[direction];
 
-        for (let s = 1; s <= steps; s++) {
-          const tx = cx + d.dx * s;
-          const ty = cy + d.dy * s;
-          if (tx <= 0 || ty <= 0 || tx >= cols - 1 || ty >= rows - 1 || occupied.has(`${tx},${ty}`)) {
-            blocked = true;
+    let rx = x + d.dx * 2;
+    let ry = y + d.dy * 2;
+
+    if (
+      rx < 0 || ry < 0 ||
+      rx >= cols || ry >= rows ||
+      routeOccupied.has(`${rx},${ry}`)
+    ) {
+      rx = x + d.dx;
+      ry = y + d.dy;
+    }
+
+    if (
+      rx < 0 || ry < 0 ||
+      rx >= cols || ry >= rows ||
+      routeOccupied.has(`${rx},${ry}`)
+    ) {
+      return null;
+    }
+
+    return {
+      cells: routeCells,
+      occupied: routeOccupied,
+      solutions: routeSolutions,
+      straight: routeStraight,
+      x,
+      y,
+      direction
+    };
+  }
+
+  const d = DIRS[direction];
+  const maxSteps = Math.max(cols, rows) - 2;
+
+  // Перемешиваем возможные расстояния.
+  const distances = [];
+
+  for (let distance = 1; distance <= maxSteps; distance++) {
+    distances.push(distance);
+  }
+
+  for (let i = distances.length - 1; i > 0; i--) {
+    const j = rng.int(0, i);
+    [distances[i], distances[j]] = [distances[j], distances[i]];
+  }
+
+  for (const distance of distances) {
+    const segmentCells = [];
+    let valid = true;
+    let ex = x;
+    let ey = y;
+
+    for (let step = 1; step <= distance; step++) {
+      const tx = x + d.dx * step;
+      const ty = y + d.dy * step;
+      const key = `${tx},${ty}`;
+
+      if (
+        tx <= 0 || ty <= 0 ||
+        tx >= cols - 1 || ty >= rows - 1 ||
+        routeOccupied.has(key)
+      ) {
+        valid = false;
+        break;
+      }
+
+      ex = tx;
+      ey = ty;
+
+      if (step < distance) {
+        segmentCells.push(key);
+      }
+    }
+
+    if (!valid) continue;
+
+    const key = `${ex},${ey}`;
+
+    // Пробуем оба направления поворота.
+    const turns = rng.next() < 0.5 ? [6, 2] : [2, 6];
+
+    for (const turn of turns) {
+      const nextCells = { ...routeCells };
+      const nextOccupied = new Set(routeOccupied);
+      const nextSolutions = { ...routeSolutions };
+      const nextStraight = routeStraight.slice();
+
+      for (const pathKey of segmentCells) {
+        nextOccupied.add(pathKey);
+      }
+
+      if (segmentCells.length >= 2) {
+        nextStraight.push(segmentCells.slice());
+      }
+
+      const deviceType =
+        useSplitter && bounce === 1 && rng.next() < 0.45
+          ? 'splitter'
+          : 'mirror';
+
+      let nextDir;
+      let solvedRot = 0;
+
+      if (deviceType === 'splitter') {
+        solvedRot = rng.int(0, 1);
+        const perpStep = solvedRot === 0 ? 2 : 6;
+        nextDir = (direction + perpStep) % 8;
+      } else {
+        nextDir = (direction + turn) % 8;
+
+        for (let r = 0; r < 4; r++) {
+          if (reflectFlatMirror(direction, r) === nextDir) {
+            solvedRot = r;
             break;
           }
-          moved = s;
         }
-
-        if (moved < 1) {
-          validPath = false;
-          break;
-        }
-
-                // Запоминаем промежуточные клетки прямого участка
-        const segmentCells = [];
-
-        for (let s = 1; s < moved; s++) {
-          const px = cx + d.dx * s;
-          const py = cy + d.dy * s;
-          const pathKey = `${px},${py}`;
-
-          occupied.add(pathKey);
-          segmentCells.push(pathKey);
-        }
-
-        if (segmentCells.length >= 2) {
-          straightPaths.push(segmentCells);
-        }
-
-        cx += d.dx * moved;
-        cy += d.dy * moved;
-        const key = `${cx},${cy}`;
-        occupied.add(key);
-
-                // Выбираем тип устройства
-        const deviceType =
-          useSplitter && b === 1 && rng.next() < 0.45
-            ? 'splitter'
-            : 'mirror';
-
-        let nextDir;
-        let solvedRot = 0;
-
-        if (deviceType === 'splitter') {
-          // Разветвитель продолжает основной луч под углом 90°
-          solvedRot = rng.int(0, 1);
-          const perpStep = solvedRot === 0 ? 2 : 6;
-          nextDir = (dir + perpStep) % 8;
-        } else {
-          // Обычное зеркало поворачивает луч на 90°
-          const turnLeft = rng.next() < 0.5;
-          nextDir = turnLeft ? (dir + 6) % 8 : (dir + 2) % 8;
-
-          for (let r = 0; r < 4; r++) {
-            if (reflectFlatMirror(dir, r) === nextDir) {
-              solvedRot = r;
-              break;
-            }
-          }
-        }
-
-        cells[key] = createCell(deviceType, { rot: solvedRot });
-        solutionRotations[key] = solvedRot;
-        dir = nextDir;
       }
 
-      if (!validPath) {
-        rejectStats.badPath++;
-        continue;
-      }
+      nextCells[key] = createCell(deviceType, {
+        rot: solvedRot
+      });
+
+      nextOccupied.add(key);
+      nextSolutions[key] = solvedRot;
+
+      const result = tryBuildRoute(
+        bounce + 1,
+        ex,
+        ey,
+        nextDir,
+        nextCells,
+        nextOccupied,
+        nextSolutions,
+        nextStraight
+      );
+
+      if (result) return result;
+    }
+  }
+
+  return null;
+}
+
+const routeResult = tryBuildRoute(
+  0,
+  sx,
+  sy,
+  dir,
+  { ...cells },
+  new Set(occupied),
+  {},
+  []
+);
+
+if (!routeResult) {
+  rejectStats.badPath++;
+  continue;
+}
+
+// Переносим найденный маршрут в основной уровень.
+for (const key of Object.keys(cells)) {
+  delete cells[key];
+}
+
+Object.assign(cells, routeResult.cells);
+
+occupied.clear();
+
+for (const key of routeResult.occupied) {
+  occupied.add(key);
+}
+
+Object.assign(solutionRotations, routeResult.solutions);
+straightPaths.push(...routeResult.straight);
+
+cx = routeResult.x;
+cy = routeResult.y;
+dir = routeResult.direction;
+
 
       // 3. Ставим приёмник в конце траектории
       const dEnd = DIRS[dir];
