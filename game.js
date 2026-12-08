@@ -1579,6 +1579,10 @@
   }, { passive: false });
   gameCanvas.addEventListener('touchmove', onPointerMove, { passive: false });
   window.addEventListener('touchend', onPointerUp);
+  window.addEventListener('touchcancel', () => {
+    state.draggingKey = null;
+    state.dragMoved = false;
+  });
 
   /* =========================================================================
      11. РЕНДЕРИНГ (ФОН + ИГРОВОЕ ПОЛЕ + НЕОНОВЫЕ ЛУЧИ + УСТРОЙСТВА)
