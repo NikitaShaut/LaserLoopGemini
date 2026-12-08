@@ -1698,7 +1698,12 @@ if (firstDeviceKey) {
     pinchStartX: 0,
     pinchStartY: 0,
     pinchStartPanX: 0,
-    pinchStartPanY: 0
+    pinchStartPanY: 0,
+    singleFingerPanning: false,
+    panTouchStartX: 0,
+    panTouchStartY: 0,
+    panStartX: 0,
+    panStartY: 0
   };
 
   // Фоновые звёзды и туманности
@@ -2161,21 +2166,56 @@ if (firstDeviceKey) {
     applyBoardZoom();
   }, { passive: false });
 
-    gameCanvas.addEventListener('touchstart', (e) => {
+      gameCanvas.addEventListener('touchstart', (e) => {
     e.preventDefault();
 
     if (e.touches.length >= 2) {
+      state.singleFingerPanning = false;
       startPinch(e);
       return;
     }
 
     state.pinchStartDistance = 0;
+    state.singleFingerPanning = false;
+
+    if (state.levelNum >= 60 && state.boardZoom > 1) {
+      const touch = e.touches[0];
+      const { gx, gy } = getGridCoordsFromEvent(e);
+      const key = `${gx},${gy}`;
+      const cell = state.grid[key];
+
+      if (!cell) {
+        state.singleFingerPanning = true;
+        state.panTouchStartX = touch.clientX;
+        state.panTouchStartY = touch.clientY;
+        state.panStartX = state.boardPanX;
+        state.panStartY = state.boardPanY;
+        return;
+      }
+    }
+
     onPointerDown(e);
   }, { passive: false });
 
   gameCanvas.addEventListener('touchmove', (e) => {
     if (e.touches.length >= 2) {
+      state.singleFingerPanning = false;
       movePinch(e);
+      return;
+    }
+
+    if (state.singleFingerPanning && e.touches.length === 1) {
+      e.preventDefault();
+
+      const touch = e.touches[0];
+
+      state.boardPanX =
+        state.panStartX + touch.clientX - state.panTouchStartX;
+      state.boardPanY =
+        state.panStartY + touch.clientY - state.panTouchStartY;
+
+      clampBoardPan();
+      applyBoardZoom();
       return;
     }
 
@@ -2183,6 +2223,12 @@ if (firstDeviceKey) {
   }, { passive: false });
 
   window.addEventListener('touchend', (e) => {
+    if (state.singleFingerPanning) {
+      state.singleFingerPanning = false;
+      state.pinchStartDistance = 0;
+      return;
+    }
+
     if (e.touches.length < 2) {
       state.pinchStartDistance = 0;
     }
@@ -2194,6 +2240,7 @@ if (firstDeviceKey) {
     state.draggingKey = null;
     state.dragMoved = false;
     state.pinchStartDistance = 0;
+    state.singleFingerPanning = false;
   });
 
   /* =========================================================================
