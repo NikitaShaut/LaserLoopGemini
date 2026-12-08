@@ -982,16 +982,17 @@ const usePortal = levelNum >= 55;
 const useHazard = levelNum >= 45;
 const useMover = levelNum >= 65;
 
+const rejectStats = {
+  badPath: 0,
+  noReceiverSpace: 0,
+  unsolvedRoute: 0,
+  obstaclesBreakRoute: 0,
+  cannotScramble: 0,
+  initialOverload: 0
+};
+
 for (let attempt = 0; attempt < 100; attempt++) {
-        const rejectStats = {
-        badPath: 0,
-        noReceiverSpace: 0,
-        unsolvedRoute: 0,
-        obstaclesBreakRoute: 0,
-        cannotScramble: 0,
-        initialOverload: 0
-      };
-        const cells = {};
+      const cells = {};
       const occupied = new Set();
 
       // 1. Выбираем старт излучателя на краю поля
