@@ -2087,12 +2087,34 @@
      12. ИГРОВОЙ ЦИКЛ И ИНТЕРФЕЙС (UI)
      ========================================================================= */
   let lastFrameTime = performance.now();
+  let moverTraceAccumulator = 0;
 
   function gameLoop(now) {
     const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
     lastFrameTime = now;
 
     state.pulseTime += dt;
+        if (
+      state.screen === 'game' &&
+      !state.paused &&
+      !state.won &&
+      !state.lost
+    ) {
+      const hasMovers = Object.values(state.grid).some(
+        cell => cell.type === 'mover'
+      );
+
+      if (hasMovers) {
+        moverTraceAccumulator += dt;
+
+        if (moverTraceAccumulator >= 0.1) {
+          moverTraceAccumulator = 0;
+          recalculatePhysics(false);
+        }
+      } else {
+        moverTraceAccumulator = 0;
+      }
+    }
     renderBackground(dt);
 
     if (state.screen === 'game') {
