@@ -527,7 +527,7 @@
           color: COLOR_MASK.C,
           rotatable: false
         }),
-        '3,2': createCell('splitter', { rot: 1 }),
+       '3,2': createCell('splitter', { rot: 0 }),
         '6,2': createCell('receiver', {
           color: COLOR_MASK.C,
           rotatable: false
