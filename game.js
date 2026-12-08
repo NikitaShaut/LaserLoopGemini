@@ -737,9 +737,19 @@
         target.litMask |= ray.color;
 
         switch (target.type) {
-          case 'wall':
+                    case 'wall':
           case 'emitter':
             // Поглощает луч
+            break;
+
+          case 'mover':
+            // Если заслонка переместилась, исходная клетка свободна
+            queue.push({
+              x: nx,
+              y: ny,
+              dir: ray.dir,
+              color: ray.color
+            });
             break;
 
           case 'hazard':
