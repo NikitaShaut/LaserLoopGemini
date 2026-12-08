@@ -518,14 +518,24 @@
         '3,3': createCell('wall', { rotatable: false })
       }
     }),
-    // 6: Разделитель луча (Splitter)
+        // 6: Разделитель луча (Splitter)
     () => ({
       cols: 7, rows: 5, parMoves: 3, tutorial: 'tut4',
       cells: {
-        '0,2': createCell('emitter', { rot: 2, color: COLOR_MASK.C, rotatable: false }),
+        '0,2': createCell('emitter', {
+          rot: 2,
+          color: COLOR_MASK.C,
+          rotatable: false
+        }),
         '3,2': createCell('splitter', { rot: 1 }),
-        '3,0': createCell('receiver', { color: COLOR_MASK.C, rotatable: false }),
-        '3,4': createCell('receiver', { color: COLOR_MASK.C, rotatable: false })
+        '6,2': createCell('receiver', {
+          color: COLOR_MASK.C,
+          rotatable: false
+        }),
+        '3,4': createCell('receiver', {
+          color: COLOR_MASK.C,
+          rotatable: false
+        })
       }
     }),
     // 7: Разделитель + зеркала
