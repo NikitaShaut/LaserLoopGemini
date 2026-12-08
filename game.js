@@ -1687,7 +1687,18 @@ if (firstDeviceKey) {
     dragPixelY: 0,
     dragStartPixelX: 0,
     dragStartPixelY: 0,
-    dragMoved: false
+    dragMoved: false,
+
+    // Масштабирование поля для уровней 60+
+    boardZoom: 1,
+    boardPanX: 0,
+    boardPanY: 0,
+    pinchStartDistance: 0,
+    pinchStartZoom: 1,
+    pinchStartX: 0,
+    pinchStartY: 0,
+    pinchStartPanX: 0,
+    pinchStartPanY: 0
   };
 
   // Фоновые звёзды и туманности
@@ -1718,6 +1729,27 @@ if (firstDeviceKey) {
 
     gameCanvas.width = state.cellSize * state.cols;
     gameCanvas.height = state.cellSize * state.rows;
+  }
+
+  function applyBoardZoom() {
+    const enabled = state.levelNum >= 60;
+
+    if (!enabled) {
+      gameCanvas.style.transform = '';
+      return;
+    }
+
+    gameCanvas.style.transformOrigin = 'center center';
+    gameCanvas.style.transform =
+      `translate(${state.boardPanX}px, ${state.boardPanY}px) scale(${state.boardZoom})`;
+  }
+
+  function resetBoardZoom() {
+    state.boardZoom = 1;
+    state.boardPanX = 0;
+    state.boardPanY = 0;
+    state.pinchStartDistance = 0;
+    applyBoardZoom();
   }
 
   window.addEventListener('resize', resizeCanvases);
