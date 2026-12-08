@@ -527,7 +527,7 @@
           color: COLOR_MASK.C,
           rotatable: false
         }),
-       '3,2': createCell('splitter', { rot: 0 }),
+        '3,2': createCell('splitter', { rot: 1 }),
         '6,2': createCell('receiver', {
           color: COLOR_MASK.C,
           rotatable: false
@@ -547,7 +547,7 @@
           color: COLOR_MASK.B,
           rotatable: false
         }),
-        '3,2': createCell('splitter', { rot: 1 }),
+        '3,2': createCell('splitter', { rot: 0 }),
         '5,2': createCell('mirror', { rot: 2 }),
         '3,5': createCell('receiver', {
           color: COLOR_MASK.B,
@@ -568,7 +568,7 @@
           color: COLOR_MASK.W,
           rotatable: false
         }),
-        '2,2': createCell('splitter', { rot: 0 }),
+        '2,2': createCell('splitter', { rot: 1 }),
 
         // Красная ветвь направлена вниз
         '2,3': createCell('filter', {
