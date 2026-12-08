@@ -1001,21 +1001,36 @@
       cells[`${rx},${ry}`] = createCell('receiver', { color: currentColor, rotatable: false });
       occupied.add(`${rx},${ry}`);
 
-      // Если ставили splitter, добавим второй приёмник на прямое ответвление, если там свободно
-      for (const sKey in cells) {
-        if (cells[sKey].type === 'splitter') {
-          // Симулируем текущее решённое состояние, чтобы узнать куда уходит второй луч
-          const sim = traceLasers(cells, cols, rows);
-          for (const seg of sim.segments) {
-            const ex = Math.round(seg.x2);
-            const ey = Math.round(seg.y2);
-            if (ex >= 0 && ey >= 0 && ex < cols && ey < rows && !cells[`${ex},${ey}`]) {
-              if (seg.x2 === ex && seg.y2 === ey && (ex === 0 || ey === 0 || ex === cols - 1 || ey === rows - 1)) {
-                cells[`${ex},${ey}`] = createCell('receiver', { color: seg.color, rotatable: false });
-                occupied.add(`${ex},${ey}`);
-                break;
-              }
-            }
+            // Если ставили splitter, добавляем приёмник на вторую ветвь
+      const hasSplitter = Object.values(cells).some(
+        cell => cell.type === 'splitter'
+      );
+
+      if (hasSplitter) {
+        const sim = traceLasers(cells, cols, rows);
+
+        for (const seg of sim.segments) {
+          const ex = Math.round(seg.x1);
+          const ey = Math.round(seg.y1);
+
+          const isEdge =
+            ex === 0 || ey === 0 ||
+            ex === cols - 1 || ey === rows - 1;
+
+          const key = `${ex},${ey}`;
+
+          if (
+            isEdge &&
+            !cells[key] &&
+            (seg.x2 !== seg.x1 || seg.y2 !== seg.y1)
+          ) {
+            cells[key] = createCell('receiver', {
+              color: seg.color,
+              rotatable: false
+            });
+
+            occupied.add(key);
+            break;
           }
         }
       }
