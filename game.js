@@ -538,16 +538,25 @@
         })
       }
     }),
-    // 7: Разделитель + зеркала
+        // 7: Разделитель и зеркало
     () => ({
-      cols: 7, rows: 6, parMoves: 5,
+      cols: 7, rows: 6, parMoves: 3,
       cells: {
-        '3,0': createCell('emitter', { rot: 4, color: COLOR_MASK.B, rotatable: false }),
-        '3,2': createCell('splitter', { rot: 0 }),
-        '1,2': createCell('mirror', { rot: 1 }),
-        '5,2': createCell('mirror', { rot: 3 }),
-        '1,5': createCell('receiver', { color: COLOR_MASK.B, rotatable: false }),
-        '5,5': createCell('receiver', { color: COLOR_MASK.B, rotatable: false })
+        '3,0': createCell('emitter', {
+          rot: 4,
+          color: COLOR_MASK.B,
+          rotatable: false
+        }),
+        '3,2': createCell('splitter', { rot: 1 }),
+        '5,2': createCell('mirror', { rot: 2 }),
+        '3,5': createCell('receiver', {
+          color: COLOR_MASK.B,
+          rotatable: false
+        }),
+        '5,5': createCell('receiver', {
+          color: COLOR_MASK.B,
+          rotatable: false
+        })
       }
     }),
     // 8: Цветовой фильтр
