@@ -1304,6 +1304,39 @@
       if (startCheck.overloadHit) {
         continue;
       }
+      
+            // Проверяем, что вращение каждого устройства не приводит к перегрузке
+      let hasUnsafeRotation = false;
+
+      for (const key of Object.keys(solutionRotations)) {
+        const cell = cells[key];
+        if (!cell) continue;
+
+        const originalRot = cell.rot;
+        const originalVisualRot = cell.visualRot;
+        const maxStates = cell.type === 'splitter' ? 2 : 4;
+
+        for (let testRot = 0; testRot < maxStates; testRot++) {
+          cell.rot = testRot;
+          cell.visualRot = testRot;
+
+          const rotationCheck = traceLasers(cells, cols, rows);
+
+          if (rotationCheck.overloadHit) {
+            hasUnsafeRotation = true;
+            break;
+          }
+        }
+
+        cell.rot = originalRot;
+        cell.visualRot = originalVisualRot;
+
+        if (hasUnsafeRotation) break;
+      }
+
+      if (hasUnsafeRotation) {
+        continue;
+      }
 
       return {
         cols,
