@@ -1464,6 +1464,65 @@ dir = routeResult.direction;
 }
       
             
+// Проверяем, что первое активное устройство
+// имеет хотя бы один безопасный альтернативный поворот.
+let firstDeviceKey = null;
+
+for (const segment of startCheck.segments) {
+  const x = Math.round(segment.x2);
+  const y = Math.round(segment.y2);
+  const key = `${x},${y}`;
+  const cell = cells[key];
+
+  if (
+    cell &&
+    cell.rotatable &&
+    ['mirror', 'diag', 'splitter'].includes(cell.type)
+  ) {
+    firstDeviceKey = key;
+    break;
+  }
+}
+
+if (firstDeviceKey) {
+  const device = cells[firstDeviceKey];
+  const maxStates = device.type === 'diag' ? 8 :
+    device.type === 'splitter' ? 2 : 4;
+
+  let hasSafeAlternative = false;
+
+  for (let rotation = 0; rotation < maxStates; rotation++) {
+    if (rotation === device.rot) continue;
+
+    const testCells = {};
+
+    for (const key in cells) {
+      testCells[key] = { ...cells[key] };
+    }
+
+    testCells[firstDeviceKey].rot = rotation;
+
+    const alternativeCheck = traceLasers(
+      testCells,
+      cols,
+      rows
+    );
+
+    if (
+      !alternativeCheck.overloadHit &&
+      alternativeCheck.litReceivers > 0
+    ) {
+      hasSafeAlternative = true;
+      break;
+    }
+  }
+
+  if (!hasSafeAlternative) {
+    rejectStats.initialOverload++;
+    continue;
+  }
+}
+
 
       return {
         cols,
