@@ -1119,19 +1119,22 @@
     alpha: Math.random() * 0.6 + 0.2
   }));
 
-  function resizeCanvases() {
+    function resizeCanvases() {
     bgCanvas.width = window.innerWidth;
     bgCanvas.height = window.innerHeight;
 
     const wrapper = document.getElementById('board-wrapper');
     if (!wrapper) return;
+
     const rect = wrapper.getBoundingClientRect();
-    const availW = Math.max(240, rect.width - 12);
-    const availH = Math.max(240, rect.height - 12);
+
+    const availW = Math.max(1, rect.width - 12);
+    const availH = Math.max(1, rect.height - 12);
 
     const cellW = Math.floor(availW / state.cols);
     const cellH = Math.floor(availH / state.rows);
-    state.cellSize = Math.max(36, Math.min(82, Math.min(cellW, cellH)));
+
+    state.cellSize = Math.max(1, Math.min(82, cellW, cellH));
 
     gameCanvas.width = state.cellSize * state.cols;
     gameCanvas.height = state.cellSize * state.rows;
