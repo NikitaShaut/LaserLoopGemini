@@ -964,15 +964,25 @@
     const rng = new SeededRNG(seed);
 
     // Масштабирование параметров сложности по номеру уровня
-    const cols = levelNum < 30 ? 6 : levelNum < 70 ? 7 : 8;
-    const rows = levelNum < 25 ? 6 : levelNum < 65 ? 7 : 8;
-    const targetBounces = Math.min(7, 2 + Math.floor(levelNum / 12));
-    const useSplitter = levelNum >= 25;
-    const useFilter = levelNum >= 35;
-    const usePortal = levelNum >= 55;
-    const useHazard = levelNum >= 45;
-    const useMover = levelNum >= 65;
-    for (let attempt = 0; attempt < 40; attempt++) {
+const cols =
+  levelNum < 30 ? 6 :
+  levelNum < 45 ? 7 :
+  levelNum < 60 ? 8 :
+  levelNum < 80 ? 9 :
+  levelNum < 100 ? 10 :
+  levelNum < 130 ? 11 : 12;
+
+const rows = cols;
+
+const targetBounces = Math.min(12, 4 + Math.floor(levelNum / 15));
+
+const useSplitter = levelNum >= 25;
+const useFilter = levelNum >= 35;
+const usePortal = levelNum >= 55;
+const useHazard = levelNum >= 45;
+const useMover = levelNum >= 65;
+
+for (let attempt = 0; attempt < 100; attempt++) {
       const cells = {};
       const occupied = new Set();
 
