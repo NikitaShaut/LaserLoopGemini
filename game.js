@@ -1236,18 +1236,20 @@
       if (!traceLasers(cells, cols, rows).solved) continue;
 
       // 6. Перемешиваем углы поворота устройств, чтобы игрок решал головоломку
-            let scrambledMoves = 0;
+    
+              let scrambledMoves = 0;
 
       for (const k in solutionRotations) {
-        const shift = cells[k].type === 'splitter'
-          ? (rng.next() < 0.5 ? 1 : 3)
-          : rng.int(1, 3);
+        const isSplitter = cells[k].type === 'splitter';
+        const shift = isSplitter ? 1 : rng.int(1, 3);
 
-        cells[k].rot = (solutionRotations[k] + shift) % 4;
+        cells[k].rot = isSplitter
+          ? (solutionRotations[k] + shift) % 2
+          : (solutionRotations[k] + shift) % 4;
+
         cells[k].visualRot = cells[k].rot;
         scrambledMoves++;
       }
-
             // Убеждаемся, что уровень не решён сразу после перемешивания
       if (traceLasers(cells, cols, rows).solved) {
         let foundUnsolved = false;
@@ -1695,7 +1697,9 @@
   function rotateCell(key) {
     const cell = state.grid[key];
     if (!cell || !cell.rotatable) return;
-    const maxStates = cell.type === 'diag' ? 8 : 4;
+    const maxStates =
+  cell.type === 'diag' ? 8 :
+  cell.type === 'splitter' ? 2 : 4;
     cell.rot = (cell.rot + 1) % maxStates;
     state.moves++;
     sound.playRotate();
@@ -1887,15 +1891,18 @@
 
   function drawDevice(cell, cx, cy, cs, dt) {
     // Плавная интерполяция угла поворота
-    const maxStates = cell.type === 'diag' ? 8 : 4;
+    const maxStates =
+  cell.type === 'diag' ? 8 :
+  cell.type === 'splitter' ? 2 : 4;
     let diff = cell.rot - cell.visualRot;
     if (diff < -maxStates / 2) diff += maxStates;
     if (diff > maxStates / 2) diff -= maxStates;
     cell.visualRot += diff * Math.min(1, dt * 18);
 
-    const stepAngle = cell.type === 'diag'
-    ? Math.PI / 4
-    : -Math.PI / 4;
+    const stepAngle =
+  cell.type === 'diag' ? Math.PI / 4 :
+  cell.type === 'splitter' ? Math.PI / 2 :
+  -Math.PI / 4;
     const angleRad = cell.visualRot * stepAngle;
     const r = cs * 0.36;
 
