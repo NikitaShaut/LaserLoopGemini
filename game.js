@@ -1139,10 +1139,22 @@ function tryBuildRoute(
   levelNum >= 80 ? 0.65 :
   levelNum >= 60 ? 0.55 : 0.45;
 
-const deviceType =
-  useSplitter && bounce === 1 && rng.next() < splitterChance
-    ? 'splitter'
-    : 'mirror';
+      const deviceRoll = rng.next();
+
+      const diagChance =
+        levelNum >= 80 ? 0.25 :
+        levelNum >= 70 ? 0.15 : 0;
+
+      const deviceType =
+        useSplitter &&
+        bounce === 1 &&
+        deviceRoll < splitterChance
+          ? 'splitter'
+          : levelNum >= 70 &&
+            bounce >= 2 &&
+            deviceRoll < diagChance
+            ? 'diag'
+            : 'mirror';
 
       let nextDir;
       let solvedRot = 0;
@@ -1154,10 +1166,19 @@ const deviceType =
       } else {
         nextDir = (direction + turn) % 8;
 
-        for (let r = 0; r < 4; r++) {
-          if (reflectFlatMirror(direction, r) === nextDir) {
-            solvedRot = r;
-            break;
+        if (deviceType === 'diag') {
+          for (let r = 0; r < 8; r++) {
+            if (reflectDiagMirror(direction, r) === nextDir) {
+              solvedRot = r;
+              break;
+            }
+          }
+        } else {
+          for (let r = 0; r < 4; r++) {
+            if (reflectFlatMirror(direction, r) === nextDir) {
+              solvedRot = r;
+              break;
+            }
           }
         }
       }
@@ -1449,13 +1470,17 @@ for (
     
               let scrambledMoves = 0;
 
-      for (const k in solutionRotations) {
-        const isSplitter = cells[k].type === 'splitter';
-        const shift = isSplitter ? 1 : rng.int(1, 3);
+            for (const k in solutionRotations) {
+        const type = cells[k].type;
 
-        cells[k].rot = isSplitter
-          ? (solutionRotations[k] + shift) % 2
-          : (solutionRotations[k] + shift) % 4;
+        const maxStates =
+          type === 'diag' ? 8 :
+          type === 'splitter' ? 2 : 4;
+
+        const shift = rng.int(1, maxStates - 1);
+
+        cells[k].rot =
+          (solutionRotations[k] + shift) % maxStates;
 
         cells[k].visualRot = cells[k].rot;
         scrambledMoves++;
@@ -1467,7 +1492,9 @@ for (
         for (const key of Object.keys(solutionRotations)) {
           const originalRot = cells[key].rot;
 
-          const maxStates = cells[key].type === 'splitter' ? 2 : 4;
+          const maxStates =
+  cells[key].type === 'diag' ? 8 :
+  cells[key].type === 'splitter' ? 2 : 4;
     for (let shift = 1; shift < maxStates; shift++) {
             cells[key].rot = (originalRot + shift) % maxStates;
             cells[key].visualRot = cells[key].rot;
