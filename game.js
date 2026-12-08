@@ -692,10 +692,10 @@
         }
       }
 
-      let safetySteps = 0;
-      while (queue.length > 0 && safetySteps < 600) {
-        safetySteps++;
-        const ray = queue.shift();
+            let queueIndex = 0;
+
+      while (queueIndex < queue.length) {
+        const ray = queue[queueIndex++];
         const stateKey = `${ray.x},${ray.y},${ray.dir},${ray.color}`;
         if (visitedStates.has(stateKey)) continue;
         visitedStates.add(stateKey);
