@@ -1257,8 +1257,9 @@
         for (const key of Object.keys(solutionRotations)) {
           const originalRot = cells[key].rot;
 
-          for (let shift = 1; shift <= 3; shift++) {
-            cells[key].rot = (originalRot + shift) % 4;
+          const maxStates = cells[key].type === 'splitter' ? 2 : 4;
+    for (let shift = 1; shift < maxStates; shift++) {
+            cells[key].rot = (originalRot + shift) % maxStates;
             cells[key].visualRot = cells[key].rot;
 
             if (!traceLasers(cells, cols, rows).solved) {
