@@ -2093,13 +2093,13 @@ if (firstDeviceKey) {
     if (!state.draggingKey) return;
         const point = e.changedTouches?.[0] || e;
 
-    if (
+        if (
       Number.isFinite(point.clientX) &&
       Number.isFinite(point.clientY)
     ) {
-      const rect = gameCanvas.getBoundingClientRect();
-      state.dragPixelX = point.clientX - rect.left;
-      state.dragPixelY = point.clientY - rect.top;
+      const coords = getGridCoordsFromEvent(point);
+      state.dragPixelX = coords.px;
+      state.dragPixelY = coords.py;
     }
     const fromKey = state.draggingKey;
     const cell = state.grid[fromKey];
