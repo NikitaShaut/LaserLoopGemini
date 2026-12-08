@@ -975,9 +975,9 @@ const cols =
 const rows = cols;
 
 const targetBounces =
-  levelNum >= 130 ? 16 :
-  levelNum >= 100 ? 14 :
-  levelNum >= 80 ? 12 :
+  levelNum >= 130 ? 18 :
+  levelNum >= 100 ? 16 :
+  levelNum >= 80 ? 14 :
   levelNum >= 60 ? 10 :
   Math.min(8, 4 + Math.floor(levelNum / 15));
 
