@@ -974,7 +974,12 @@ const cols =
 
 const rows = cols;
 
-const targetBounces = Math.min(12, 4 + Math.floor(levelNum / 15));
+const targetBounces =
+  levelNum >= 130 ? 16 :
+  levelNum >= 100 ? 14 :
+  levelNum >= 80 ? 12 :
+  levelNum >= 60 ? 10 :
+  Math.min(8, 4 + Math.floor(levelNum / 15));
 
 const useSplitter = levelNum >= 25;
 const useFilter = levelNum >= 35;
