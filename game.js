@@ -1,5 +1,3 @@
-// Тестовое редактирование через ChatGPT + Replit
-// Второй тест — редактирование через ChatGPT
 /**
  * LASER LOOP — Full Commercial HTML5 Optical Puzzle Engine
  * Architecture:
