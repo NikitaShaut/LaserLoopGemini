@@ -1180,8 +1180,30 @@
       };
     }
 
-    // Резервный гарантированный шаблон при редком исчерпании попыток
-    return HANDCRAFTED_LEVELS[(levelNum - 1) % HANDCRAFTED_LEVELS.length]();
+        // Резервный уровень: простая, но гарантированно решаемая головоломка
+    const fallbackCells = {
+      '0,2': createCell('emitter', {
+        rot: 2,
+        color: COLOR_MASK.C,
+        rotatable: false
+      }),
+
+      '3,2': createCell('mirror', {
+        rot: 0
+      }),
+
+      [`3,${rows - 1}`]: createCell('receiver', {
+        color: COLOR_MASK.C,
+        rotatable: false
+      })
+    };
+
+    return {
+      cols,
+      rows,
+      parMoves: 3,
+      cells: fallbackCells
+    };
   }
 
   function buildLevelData(mode, levelNum) {
