@@ -968,9 +968,9 @@ const cols =
   levelNum < 30 ? 6 :
   levelNum < 45 ? 7 :
   levelNum < 60 ? 8 :
-  levelNum < 80 ? 9 :
-  levelNum < 100 ? 10 :
-  levelNum < 130 ? 11 : 12;
+  levelNum < 80 ? 12 :
+  levelNum < 100 ? 13 :
+  levelNum < 130 ? 14 : 15;
 
 const rows = cols;
 
