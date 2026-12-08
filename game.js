@@ -1110,32 +1110,32 @@ for (let attempt = 0; attempt < 100; attempt++) {
       cells[`${rx},${ry}`] = createCell('receiver', { color: currentColor, rotatable: false });
       occupied.add(`${rx},${ry}`);
 
-      // Добавляем пару порталов на один из прямых участков маршрута
+      // Порталы добавляем, только если есть подходящий прямой участок.
+      // Отсутствие участка не должно отменять всю генерацию уровня.
       if (usePortal) {
         const portalCandidates = straightPaths.filter(
           path => path.length >= 3
         );
 
-        if (portalCandidates.length === 0) continue;
+        if (portalCandidates.length > 0) {
+          const portalPath = rng.pick(portalCandidates);
+          const entryIndex = rng.int(0, portalPath.length - 3);
+          const exitIndex = rng.int(entryIndex + 2, portalPath.length - 1);
 
-        const portalPath = rng.pick(portalCandidates);
-        const entryIndex = rng.int(0, portalPath.length - 3);
-        const exitIndex = rng.int(entryIndex + 2, portalPath.length - 1);
+          const entryKey = portalPath[entryIndex];
+          const exitKey = portalPath[exitIndex];
 
-        const entryKey = portalPath[entryIndex];
-        const exitKey = portalPath[exitIndex];
+          cells[entryKey] = createCell('portal', {
+            portalId: 1,
+            rotatable: false
+          });
 
-        cells[entryKey] = createCell('portal', {
-          portalId: 1,
-          rotatable: false
-        });
-
-        cells[exitKey] = createCell('portal', {
-          portalId: 1,
-          rotatable: false
-        });
+          cells[exitKey] = createCell('portal', {
+            portalId: 1,
+            rotatable: false
+          });
+        }
       }
-
             // Если ставили splitter, добавляем приёмник на вторую ветвь
             // Если ставили splitter, добавляем приёмник на вторую ветвь
       const hasSplitter = Object.values(cells).some(
