@@ -1319,6 +1319,8 @@
     draggingKey: null,
     dragPixelX: 0,
     dragPixelY: 0,
+    dragStartPixelX: 0,
+    dragStartPixelY: 0,
     dragMoved: false
   };
 
@@ -1585,19 +1587,29 @@
       state.draggingKey = key;
       state.dragPixelX = px;
       state.dragPixelY = py;
+      state.dragStartPixelX = px;
+      state.dragStartPixelY = py;
       state.dragMoved = false;
     } else if (cell.rotatable) {
       rotateCell(key);
     }
   }
 
-  function onPointerMove(e) {
+    function onPointerMove(e) {
     if (!state.draggingKey) return;
     e.preventDefault();
+
     const { px, py } = getGridCoordsFromEvent(e);
-    if (Math.hypot(px - state.dragPixelX, py - state.dragPixelY) > 10) {
+
+    if (
+      Math.hypot(
+        px - state.dragStartPixelX,
+        py - state.dragStartPixelY
+      ) > 10
+    ) {
       state.dragMoved = true;
     }
+
     state.dragPixelX = px;
     state.dragPixelY = py;
   }
