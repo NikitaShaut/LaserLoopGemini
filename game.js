@@ -1903,6 +1903,7 @@
     const stepAngle =
   cell.type === 'diag' ? Math.PI / 4 :
   cell.type === 'splitter' ? Math.PI / 2 :
+  cell.type === 'prism' ? Math.PI / 2 :
   -Math.PI / 4;
     const angleRad = cell.visualRot * stepAngle;
     const r = cs * 0.36;
