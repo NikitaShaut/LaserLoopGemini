@@ -559,16 +559,36 @@
         })
       }
     }),
-    // 8: Цветовой фильтр
+        // 8: Цветовой фильтр
     () => ({
       cols: 7, rows: 5, parMoves: 3, tutorial: 'tut5',
       cells: {
-        '0,2': createCell('emitter', { rot: 2, color: COLOR_MASK.W, rotatable: false }),
+        '0,2': createCell('emitter', {
+          rot: 2,
+          color: COLOR_MASK.W,
+          rotatable: false
+        }),
         '2,2': createCell('splitter', { rot: 0 }),
-        '2,0': createCell('filter', { color: COLOR_MASK.R, rotatable: false }),
-        '5,0': createCell('receiver', { color: COLOR_MASK.R, rotatable: false }),
-        '4,2': createCell('filter', { color: COLOR_MASK.B, rotatable: false }),
-        '6,2': createCell('receiver', { color: COLOR_MASK.B, rotatable: false })
+
+        // Красная ветвь направлена вниз
+        '2,3': createCell('filter', {
+          color: COLOR_MASK.R,
+          rotatable: false
+        }),
+        '2,4': createCell('receiver', {
+          color: COLOR_MASK.R,
+          rotatable: false
+        }),
+
+        // Синяя ветвь направлена вправо
+        '4,2': createCell('filter', {
+          color: COLOR_MASK.B,
+          rotatable: false
+        }),
+        '6,2': createCell('receiver', {
+          color: COLOR_MASK.B,
+          rotatable: false
+        })
       }
     }),
     // 9: Призма раскладывает белый свет
