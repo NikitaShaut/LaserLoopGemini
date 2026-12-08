@@ -940,20 +940,33 @@
         const key = `${cx},${cy}`;
         occupied.add(key);
 
-        // Выбираем поворот на 90° влево или вправо
-        const turnLeft = rng.next() < 0.5;
-        const nextDir = turnLeft ? (dir + 6) % 8 : (dir + 2) % 8;
+                // Выбираем тип устройства
+        const deviceType =
+          useSplitter && b === 1 && rng.next() < 0.45
+            ? 'splitter'
+            : 'mirror';
 
-        // Подбираем правильный rot для зеркала, чтобы перевести dir -> nextDir
+        let nextDir;
         let solvedRot = 0;
-        for (let r = 0; r < 4; r++) {
-          if (reflectFlatMirror(dir, r) === nextDir) {
-            solvedRot = r;
-            break;
+
+        if (deviceType === 'splitter') {
+          // Разветвитель продолжает основной луч под углом 90°
+          solvedRot = rng.int(0, 1);
+          const perpStep = solvedRot === 0 ? 2 : 6;
+          nextDir = (dir + perpStep) % 8;
+        } else {
+          // Обычное зеркало поворачивает луч на 90°
+          const turnLeft = rng.next() < 0.5;
+          nextDir = turnLeft ? (dir + 6) % 8 : (dir + 2) % 8;
+
+          for (let r = 0; r < 4; r++) {
+            if (reflectFlatMirror(dir, r) === nextDir) {
+              solvedRot = r;
+              break;
+            }
           }
         }
 
-        const deviceType = (useSplitter && b === 1 && rng.next() < 0.45) ? 'splitter' : 'mirror';
         cells[key] = createCell(deviceType, { rot: solvedRot });
         solutionRotations[key] = solvedRot;
         dir = nextDir;
