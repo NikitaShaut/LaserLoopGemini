@@ -1011,15 +1011,24 @@
       const verifyCheck = traceLasers(cells, cols, rows);
       if (!verifyCheck.solved) continue;
 
-      // 5. Добавляем декоративные стены и узлы перегрузки вне пути луча
+            // 5. Добавляем декоративные стены и узлы перегрузки вне пути луча
       const wallCount = rng.int(2, 5);
+      let hazardPlaced = false;
+
       for (let w = 0; w < wallCount; w++) {
         const wx = rng.int(0, cols - 1);
         const wy = rng.int(0, rows - 1);
         const wKey = `${wx},${wy}`;
+
         if (!occupied.has(wKey)) {
-          const isHaz = useHazard && w === 0;
-          cells[wKey] = createCell(isHaz ? 'hazard' : 'wall', { rotatable: false });
+          const isHaz = useHazard && !hazardPlaced;
+
+          cells[wKey] = createCell(
+            isHaz ? 'hazard' : 'wall',
+            { rotatable: false }
+          );
+
+          if (isHaz) hazardPlaced = true;
           occupied.add(wKey);
         }
       }
