@@ -906,7 +906,8 @@
       let cx = sx;
       let cy = sy;
       let validPath = true;
-      const solutionRotations = {}; // Запоминаем правильные углы
+            const solutionRotations = {}; // Запоминаем правильные углы
+      const straightPaths = []; // Запоминаем прямые участки пути луча
 
       // 2. Прокладываем гарантированный путь луча с отражениями
       for (let b = 0; b < targetBounces; b++) {
@@ -930,9 +931,20 @@
           break;
         }
 
-        // Помечаем промежуточные клетки как занятые лучом
+                // Запоминаем промежуточные клетки прямого участка
+        const segmentCells = [];
+
         for (let s = 1; s < moved; s++) {
-          occupied.add(`${cx + d.dx * s},${cy + d.dy * s}`);
+          const px = cx + d.dx * s;
+          const py = cy + d.dy * s;
+          const pathKey = `${px},${py}`;
+
+          occupied.add(pathKey);
+          segmentCells.push(pathKey);
+        }
+
+        if (segmentCells.length >= 2) {
+          straightPaths.push(segmentCells);
         }
 
         cx += d.dx * moved;
