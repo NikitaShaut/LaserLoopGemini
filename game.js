@@ -1298,6 +1298,13 @@
         if (!foundUnsolved) continue;
       }
 
+      // Не допускаем уровень с поражением ещё до первого хода
+      const startCheck = traceLasers(cells, cols, rows);
+
+      if (startCheck.overloadHit) {
+        continue;
+      }
+
       return {
         cols,
         rows,
