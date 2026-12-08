@@ -1329,8 +1329,13 @@
     if (state.mode === 'daily') unlockAchievement('daily_hero');
     if (state.endlessStreak >= 5) unlockAchievement('endless_5');
 
-    for (const k in state.grid) {
-      if (state.grid[k].type === 'prism') {
+        for (const k in state.grid) {
+      const cell = state.grid[k];
+
+      if (
+        cell.type === 'prism' &&
+        cell.litMask === COLOR_MASK.W
+      ) {
         unlockAchievement('prism_master');
         break;
       }
