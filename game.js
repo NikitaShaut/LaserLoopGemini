@@ -959,6 +959,334 @@
     }
   }
 
+  const MIN_PROCEDURAL_SOLUTION_MOVES = 3;
+  const MAX_SHORT_SOLUTION_STATES = 2048;
+  const MAX_SAFE_PATH_STATES = 2048;
+  const MAX_SAFE_PATH_MOVES = 128;
+
+  function cloneLevelCells(cells) {
+    return Object.fromEntries(
+      Object.entries(cells).map(([key, cell]) => [key, { ...cell }])
+    );
+  }
+
+  function getRotationStateCount(cell) {
+    if (cell.type === 'diag') return 8;
+    if (cell.type === 'splitter') return 2;
+    return 4;
+  }
+
+  function getLevelStateKey(cells) {
+    return Object.entries(cells)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, cell]) => [
+        key,
+        cell.type,
+        cell.rot,
+        cell.color,
+        cell.portalId,
+        cell.linkId,
+        cell.rotatable ? 1 : 0,
+        cell.movable ? 1 : 0,
+        cell.locked ? 1 : 0,
+        cell.moveAxis,
+        cell.moveRange,
+        cell.movePhase
+      ].join(':'))
+      .join('|');
+  }
+
+  function getGeneratedTracePhases(cells) {
+    const movers = Object.values(cells).filter(cell => cell.type === 'mover');
+    if (movers.length === 0) return [0];
+
+    // The current generator places at most one mover. Reject future layouts
+    // with more until their combined movement phases can be proven exhaustive.
+    if (movers.length !== 1) return null;
+
+    const mover = movers[0];
+    const range = Math.abs(mover.moveRange || 1);
+    if (!Number.isSafeInteger(range) || range < 1) return null;
+
+    const period = (Math.PI * 2) / 1.4;
+    const phases = [];
+    for (let offset = -range; offset <= range; offset++) {
+      const angle = Math.asin(offset / range);
+      const rawPhase = angle / 1.4 - mover.movePhase;
+      phases.push(((rawPhase % period) + period) % period);
+    }
+    return [...new Set(phases)];
+  }
+
+  function inspectGeneratedState(cells, cols, rows, phases) {
+    let solvedAtSomePhase = false;
+
+    for (const phase of phases) {
+      const result = traceLasers(
+        cloneLevelCells(cells),
+        cols,
+        rows,
+        phase
+      );
+      if (result.overloadHit) {
+        return { safe: false, solved: false };
+      }
+      if (result.solved) solvedAtSomePhase = true;
+    }
+
+    return { safe: true, solved: solvedAtSomePhase };
+  }
+
+  function getLegalLevelActions(cells, cols, rows) {
+    const actions = [];
+
+    for (const [key, cell] of Object.entries(cells)) {
+      if (cell.rotatable) actions.push({ type: 'rotate', key });
+
+      if (cell.movable) {
+        for (let y = 0; y < rows; y++) {
+          for (let x = 0; x < cols; x++) {
+            const destination = `${x},${y}`;
+            if (!cells[destination] && destination !== key) {
+              actions.push({ type: 'move', key, destination });
+            }
+          }
+        }
+      }
+    }
+
+    return actions;
+  }
+
+  function applyLegalLevelAction(cells, action) {
+    const next = cloneLevelCells(cells);
+    const cell = next[action.key];
+    if (!cell) return null;
+
+    if (action.type === 'rotate') {
+      if (!cell.rotatable) return null;
+      cell.rot = (cell.rot + 1) % getRotationStateCount(cell);
+      cell.visualRot = cell.rot;
+      return next;
+    }
+
+    if (action.type === 'move' && cell.movable && !next[action.destination]) {
+      next[action.destination] = cell;
+      delete next[action.key];
+      return next;
+    }
+
+    return null;
+  }
+
+  function findWinningStateWithinTwoMoves(cells, cols, rows, phases) {
+    const initial = cloneLevelCells(cells);
+    const queue = [{ cells: initial, depth: 0 }];
+    const visited = new Set([getLevelStateKey(initial)]);
+    let queueIndex = 0;
+
+    while (queueIndex < queue.length) {
+      const current = queue[queueIndex++];
+      const stateCheck = inspectGeneratedState(
+        current.cells,
+        cols,
+        rows,
+        phases
+      );
+
+      // A state that overloads in any reachable mover position ends the game.
+      if (!stateCheck.safe) continue;
+      if (stateCheck.solved) {
+        return {
+          status: 'found',
+          moves: current.depth,
+          statesChecked: visited.size
+        };
+      }
+      if (current.depth >= MIN_PROCEDURAL_SOLUTION_MOVES - 1) continue;
+
+      for (const action of getLegalLevelActions(current.cells, cols, rows)) {
+        const next = applyLegalLevelAction(current.cells, action);
+        if (!next) continue;
+
+        const key = getLevelStateKey(next);
+        if (visited.has(key)) continue;
+        if (visited.size >= MAX_SHORT_SOLUTION_STATES) {
+          return { status: 'unknown', statesChecked: visited.size };
+        }
+
+        visited.add(key);
+        queue.push({ cells: next, depth: current.depth + 1 });
+      }
+    }
+
+    return { status: 'clear', statesChecked: visited.size };
+  }
+
+  function findSafePathToGeneratedSolution(
+    cells,
+    cols,
+    rows,
+    solutionRotations,
+    phases
+  ) {
+    const keys = Object.keys(solutionRotations);
+    const requiredTurns = [];
+    let maximumDepth = 0;
+
+    for (const key of keys) {
+      const cell = cells[key];
+      if (!cell || !cell.rotatable) {
+        return { status: 'unverified', statesChecked: 0 };
+      }
+
+      const maxStates = getRotationStateCount(cell);
+      const turns = (solutionRotations[key] - cell.rot + maxStates) % maxStates;
+      requiredTurns.push(turns);
+      maximumDepth += turns;
+    }
+
+    if (maximumDepth > MAX_SAFE_PATH_MOVES) {
+      return { status: 'unverified', statesChecked: 0 };
+    }
+
+    const initial = cloneLevelCells(cells);
+    if (!inspectGeneratedState(initial, cols, rows, phases).safe) {
+      return { status: 'unsafe', statesChecked: 1 };
+    }
+
+    const initialProgress = keys.map(() => 0);
+    const visited = new Set();
+    let searchNodes = 0;
+
+    function search(cellsAtState, progress, path) {
+      const progressKey = progress.join(',');
+      if (visited.has(progressKey)) return null;
+      if (visited.size >= MAX_SAFE_PATH_STATES) {
+        return { status: 'unknown' };
+      }
+
+      visited.add(progressKey);
+      searchNodes++;
+
+      const complete = progress.every(
+        (turns, index) => turns === requiredTurns[index]
+      );
+      const stateCheck = inspectGeneratedState(
+        cellsAtState,
+        cols,
+        rows,
+        phases
+      );
+      if (!stateCheck.safe) return null;
+      if (complete) {
+        return stateCheck.solved ? { status: 'found', path } : null;
+      }
+      if (path.length >= maximumDepth || path.length >= MAX_SAFE_PATH_MOVES) {
+        return null;
+      }
+
+      for (let index = 0; index < keys.length; index++) {
+        if (progress[index] >= requiredTurns[index]) continue;
+
+        const key = keys[index];
+        const nextCells = cloneLevelCells(cellsAtState);
+        const cell = nextCells[key];
+        cell.rot = (cell.rot + 1) % getRotationStateCount(cell);
+        cell.visualRot = cell.rot;
+
+        const nextProgress = progress.slice();
+        nextProgress[index]++;
+        const result = search(
+          nextCells,
+          nextProgress,
+          [...path, { key, rotation: cell.rot }]
+        );
+        if (result) return result;
+      }
+
+      return null;
+    }
+
+    const result = search(initial, initialProgress, []);
+    if (result && result.status === 'found') {
+      return {
+        status: 'found',
+        path: result.path,
+        statesChecked: searchNodes
+      };
+    }
+    if (result && result.status === 'unknown') {
+      return { status: 'unknown', statesChecked: searchNodes };
+    }
+
+    return { status: 'unreachable', statesChecked: searchNodes };
+  }
+
+  function verifyGeneratedCandidate(cells, cols, rows, solutionRotations) {
+    const phases = getGeneratedTracePhases(cells);
+    if (!phases) {
+      return { verified: false, reason: 'unsupported-mover-layout' };
+    }
+
+    const initialCheck = inspectGeneratedState(cells, cols, rows, phases);
+    if (!initialCheck.safe) {
+      return { verified: false, reason: 'unsafe-start' };
+    }
+
+    const shortSearch = findWinningStateWithinTwoMoves(
+      cells,
+      cols,
+      rows,
+      phases
+    );
+    if (shortSearch.status === 'unknown') {
+      return {
+        verified: false,
+        reason: 'short-search-limit',
+        statesChecked: shortSearch.statesChecked
+      };
+    }
+    if (shortSearch.status === 'found') {
+      return {
+        verified: false,
+        reason: 'too-short',
+        shortestMoves: shortSearch.moves,
+        statesChecked: shortSearch.statesChecked
+      };
+    }
+
+    const safePath = findSafePathToGeneratedSolution(
+      cells,
+      cols,
+      rows,
+      solutionRotations,
+      phases
+    );
+    if (safePath.status !== 'found') {
+      return {
+        verified: false,
+        reason: safePath.status,
+        statesChecked: shortSearch.statesChecked + safePath.statesChecked
+      };
+    }
+    if (safePath.path.length < MIN_PROCEDURAL_SOLUTION_MOVES) {
+      return {
+        verified: false,
+        reason: 'too-short',
+        shortestMoves: safePath.path.length,
+        statesChecked: shortSearch.statesChecked + safePath.statesChecked
+      };
+    }
+
+    return {
+      verified: true,
+      minimumMovesAtLeast: MIN_PROCEDURAL_SOLUTION_MOVES,
+      safePath: safePath.path,
+      statesChecked: shortSearch.statesChecked + safePath.statesChecked
+    };
+  }
+
   function generateVerifiedLevel(levelNum, customSeed = null) {
     const seed = customSeed !== null ? customSeed : (levelNum * 7919 + 104729);
     const rng = new SeededRNG(seed);
@@ -993,7 +1321,10 @@ const rejectStats = {
   unsolvedRoute: 0,
   obstaclesBreakRoute: 0,
   cannotScramble: 0,
-  initialOverload: 0
+    initialOverload: 0,
+    shortSolution: 0,
+    noSafeSolution: 0,
+    verificationLimit: 0
 };
 
 for (let attempt = 0; attempt < 100; attempt++) {
@@ -1522,80 +1853,38 @@ for (
 }
       }
 
-      // Не допускаем уровень с поражением ещё до первого хода
-      const startCheck = traceLasers(cells, cols, rows);
-
-      if (startCheck.overloadHit) {
-  rejectStats.initialOverload++;
-  continue;
-}
-      
-            
-// Проверяем, что первое активное устройство
-// имеет хотя бы один безопасный альтернативный поворот.
-let firstDeviceKey = null;
-
-for (const segment of startCheck.segments) {
-  const x = Math.round(segment.x2);
-  const y = Math.round(segment.y2);
-  const key = `${x},${y}`;
-  const cell = cells[key];
-
-  if (
-    cell &&
-    cell.rotatable &&
-    ['mirror', 'diag', 'splitter'].includes(cell.type)
-  ) {
-    firstDeviceKey = key;
-    break;
-  }
-}
-
-if (firstDeviceKey) {
-  const device = cells[firstDeviceKey];
-  const maxStates = device.type === 'diag' ? 8 :
-    device.type === 'splitter' ? 2 : 4;
-
-  let hasSafeAlternative = false;
-
-  for (let rotation = 0; rotation < maxStates; rotation++) {
-    if (rotation === device.rot) continue;
-
-    const testCells = {};
-
-    for (const key in cells) {
-      testCells[key] = { ...cells[key] };
-    }
-
-    testCells[firstDeviceKey].rot = rotation;
-
-    const alternativeCheck = traceLasers(
-      testCells,
-      cols,
-      rows
-    );
-
-    if (
-      !alternativeCheck.overloadHit &&
-      alternativeCheck.litReceivers > 0
-    ) {
-      hasSafeAlternative = true;
-      break;
-    }
-  }
-
-  if (!hasSafeAlternative) {
-    rejectStats.initialOverload++;
-    continue;
-  }
-}
-
+      const verification = verifyGeneratedCandidate(
+        cells,
+        cols,
+        rows,
+        solutionRotations
+      );
+      if (!verification.verified) {
+        if (verification.reason === 'too-short') {
+          rejectStats.shortSolution++;
+        } else if (verification.reason === 'unsafe-start') {
+          rejectStats.initialOverload++;
+        } else if (
+          verification.reason === 'unsafe' ||
+          verification.reason === 'unreachable'
+        ) {
+          rejectStats.noSafeSolution++;
+        } else {
+          rejectStats.verificationLimit++;
+        }
+        continue;
+      }
 
       return {
         cols,
         rows,
         parMoves: scrambledMoves + 2,
-        cells
+        cells,
+        verification: {
+          minimumMovesAtLeast: verification.minimumMovesAtLeast,
+          safePath: verification.safePath,
+          statesChecked: verification.statesChecked
+        }
       };
     }
 
@@ -1606,33 +1895,14 @@ if (firstDeviceKey) {
       'Маршрут не решается: ' + rejectStats.unsolvedRoute + '\n' +
       'Препятствия ломают маршрут: ' + rejectStats.obstaclesBreakRoute + '\n' +
       'Не удалось перемешать: ' + rejectStats.cannotScramble + '\n' +
-      'Перегрузка в начале: ' + rejectStats.initialOverload
+      'Перегрузка в начале: ' + rejectStats.initialOverload + '\n' +
+      'Слишком короткое решение: ' + rejectStats.shortSolution + '\n' +
+      'Нет безопасного пути: ' + rejectStats.noSafeSolution + '\n' +
+      'Проверка не завершена: ' + rejectStats.verificationLimit
     );
-
-        // Резервный уровень: простая, но гарантированно решаемая головоломка
-    const fallbackCells = {
-      '0,2': createCell('emitter', {
-        rot: 2,
-        color: COLOR_MASK.C,
-        rotatable: false
-      }),
-
-      '3,2': createCell('mirror', {
-        rot: 0
-      }),
-
-      [`3,${rows - 1}`]: createCell('receiver', {
-        color: COLOR_MASK.C,
-        rotatable: false
-      })
-    };
-
-    return {
-      cols,
-      rows,
-      parMoves: 3,
-      cells: fallbackCells
-    };
+    throw new Error(
+      `Unable to generate a verified level for campaign level ${levelNum}.`
+    );
   }
 
   function buildLevelData(mode, levelNum) {
